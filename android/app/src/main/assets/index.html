@@ -435,7 +435,7 @@ $('asr').onclick=async()=>{if(exporting)return;if(!S.clips.length)return say('Im
   stop();const btn=$('asr'),before=snap(),found=[];let failed=0;btn.disabled=true;
   try{say('Memuat model suara…');
     if(!asr){const{pipeline,env}=await import(new URL('vendor/transformers.min.js',location.href).href);
-      env.allowRemoteModels=false;env.localModelPath=new URL('models/',location.href).href;env.useBrowserCache=false;env.backends.onnx.wasm.wasmPaths=new URL('vendor/',location.href).href;env.backends.onnx.wasm.numThreads=1;
+      env.allowLocalModels=true;env.allowRemoteModels=false;env.localModelPath=new URL('models/',location.href).href;env.useBrowserCache=false;env.backends.onnx.wasm.wasmPaths=new URL('vendor/',location.href).href;env.backends.onnx.wasm.numThreads=1;
       asr=await pipeline('automatic-speech-recognition','whisper',{dtype:'q8',device:'wasm'})}
     let start=0;
     for(let i=0;i<S.clips.length;i++){const c=S.clips[i];let data=null;
