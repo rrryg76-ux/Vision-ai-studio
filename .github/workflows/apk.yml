@@ -10,8 +10,14 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.9' }
       - run: python3 build.py
+      - run: bash fetch-model.sh
       - run: gradle -p android assembleDebug
       - uses: actions/upload-artifact@v4
         with:
           name: VisionAIStudio-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
+      - name: Uji subtitle otomatis
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq espeak-ng ffmpeg
+          pip install -q playwright && python3 -m playwright install --with-deps chromium
+          python3 test_asr.py

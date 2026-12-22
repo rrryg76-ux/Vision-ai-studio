@@ -27,7 +27,7 @@ progress{width:100%;accent-color:var(--cyan)}video.src{position:fixed;width:2px;
 <div class="wrap">
 <header>
 <svg width="38" height="38" viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#22d3ee"/><stop offset="1" stop-color="#8b6cf6"/></linearGradient></defs><path d="M3 9h11l10 22 10-22h11L28 45h-8z" fill="url(#g)"/><path d="M19 5l14 9-14 9z" fill="#fff"/><path d="M41 0l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#22d3ee"/></svg>
-<div><h1>VISION AI STUDIO</h1><small>Versi 1.4 · Created by AngkuRiz</small></div>
+<div><h1>VISION AI STUDIO</h1><small>Versi 1.5 · Created by AngkuRiz</small></div>
 </header>
 
 <div class="row">
@@ -110,6 +110,8 @@ progress{width:100%;accent-color:var(--cyan)}video.src{position:fixed;width:2px;
 </section>
 
 <section data-p="text" hidden>
+<div id="asrBox" hidden><div class="row">Bahasa <select id="lang"><option value="indonesian">Indonesia</option><option value="english">Inggris</option></select><button id="asr" class="pri">Subtitle otomatis</button></div>
+<p class="mut">Model Whisper berjalan di perangkat ini, audio tidak dikirim ke mana pun. Layar bisa terasa macet saat memproses. Periksa hasilnya, karena bisa salah dengar.</p></div>
 <div class="row"><input id="txt" placeholder="Tulis teks atau subtitle" style="flex:1"></div>
 <label><span>Gaya teks</span><select id="tstyle"><option value="classic">Klasik bergaris</option><option value="box">Kotak latar</option><option value="lower">Lower third</option><option value="karaoke">Karaoke per kata</option><option value="pop">Muncul membesar</option></select></label>
 <div class="row">Mulai dari posisi sekarang, tampil <input id="dur" type="number" value="3" min="0.5" step="0.5" style="width:80px"> detik<button id="addText" class="pri">Tambah teks</button></div>
@@ -149,7 +151,7 @@ Resolusi <select id="res"><option value="480">480p</option><option value="720" s
 <p><b>Sudah berfungsi di versi ini</b></p>
 <ul><li>Impor beberapa video, preview, timeline satu trek video</li><li>Belah, pangkas, susun ulang, duplikat, hapus, undo/redo</li><li>Warna dasar, volume, fade, teks/subtitle manual</li><li>Transisi larut, geser, sapu; satu musik latar yang bisa mengecil otomatis</li><li>Impor dan unduh subtitle SRT</li><li>Sisipkan gambar B-roll atau logo</li><li>Green screen, efek visual, gerak kamera, gaya teks beranimasi</li><li>Penjernih suara (filter dengung dan kompresor, bukan AI), periksa kualitas, simpan sampul</li><li>Asisten AI di claude.ai: melihat cuplikan gambar, menyusun rencana edit, menerapkannya</li><li>Edit Otomatis: menganalisis suara, gelap, gerak dan ketajaman, memilih bagian terbaik sesuai durasi (aturan tetap, bukan AI), kecepatan, zoom, watermark</li><li>Potong jeda hening, simpan/buka proyek, ekspor video</li></ul>
 <p><b>Belum tersedia</b></p>
-<ul><li>Transkripsi otomatis (AI belum memahami ucapan)</li><li>Multitrack, keyframe</li><li>Hapus background, B-roll otomatis, motion graphics, AI generatif</li><li>APK/AAB Android dan installer Windows</li></ul>
+<ul><li>Subtitle otomatis hanya ada di APK; Asisten AI belum memahami ucapan</li><li>Multitrack, keyframe</li><li>Hapus background, B-roll otomatis, motion graphics, AI generatif</li><li>APK/AAB Android dan installer Windows</li></ul>
 <p class="mut">© 2026 AngkuRiz. Intelligent Editing. Unlimited Creativity.</p>
 </section>
 </div>
@@ -425,6 +427,31 @@ $('qc').onclick=async()=>{if(exporting)return;const out=[],ul=$('report'),btn=$(
       if(hot>(b-a)*.001)out.push(n+'audio pecah (clipping). Turunkan volume.');else if(Math.sqrt(sum/Math.max(1,b-a))*c.vol<.01)out.push(n+'audio sangat pelan atau hening.')}catch(e){out.push(n+'audio tidak bisa diperiksa.')}}
   S.texts.forEach((x,i)=>{const n='Teks '+(i+1)+': ';if(x.text.length/(x.end-x.start)>20)out.push(n+'terlalu cepat untuk dibaca.');if(x.end>total()+.05)out.push(n+'melewati akhir video.');if(S.texts[i+1]&&S.texts[i+1].start<x.end-.01)out.push(n+'tumpang tindih dengan teks berikutnya.')});
   for(const line of out.length?out:['Tidak ada masalah yang terdeteksi oleh pemeriksaan ini.']){const li=document.createElement('li');li.textContent=line;ul.append(li)}btn.disabled=false;say('Pemeriksaan selesai: '+out.length+' catatan.')};
+
+// Tombol hanya muncul bila model ikut dipaket (APK).
+let asr=null;
+fetch('models/whisper/config.json').then(r=>{if(r.ok)$('asrBox').hidden=false}).catch(()=>{});
+$('asr').onclick=async()=>{if(exporting)return;if(!S.clips.length)return say('Impor video dulu.');if(S.clips.some(c=>!media[c.m]))return say('Ada media yang belum ditautkan.',true);
+  stop();const btn=$('asr'),before=snap(),found=[];let failed=0;btn.disabled=true;
+  try{say('Memuat model suara…');
+    if(!asr){const{pipeline,env}=await import(new URL('vendor/transformers.min.js',location.href).href);
+      env.allowRemoteModels=false;env.localModelPath=new URL('models/',location.href).href;env.useBrowserCache=false;env.backends.onnx.wasm.wasmPaths=new URL('vendor/',location.href).href;env.backends.onnx.wasm.numThreads=1;
+      asr=await pipeline('automatic-speech-recognition','whisper',{dtype:'q8',device:'wasm'})}
+    let start=0;
+    for(let i=0;i<S.clips.length;i++){const c=S.clips[i];let data=null;
+      try{data=(await new OfflineAudioContext(1,1,16000).decodeAudioData(await media[c.m].file.arrayBuffer())).getChannelData(0)}catch(e){failed++}
+      if(data)for(let from=c.in;from<c.out-.2;from+=30){const to=Math.min(c.out,from+30);say(`Mendengarkan klip ${i+1}/${S.clips.length}, detik ${Math.round(from-c.in)}…`);await new Promise(r=>setTimeout(r,50));
+        const part=data.slice(Math.floor(from*16000),Math.floor(to*16000));if(!part.some(v=>Math.abs(v)>.01))continue;
+        const out=await asr(part,{language:$('lang').value,task:'transcribe',return_timestamps:true});
+        for(const k of out.chunks||[]){const words=k.text.trim().split(/\s+/).filter(Boolean),a=Math.min(k.timestamp[0]??0,to-from),b=Math.min(k.timestamp[1]??to-from,to-from);if(!words.length||b<=a)continue;
+          for(let w=0;w<words.length;w+=7){const n=Math.min(7,words.length-w),x=a+(b-a)*w/words.length,y=a+(b-a)*(w+n)/words.length;
+            found.push({id:uid(),text:words.slice(w,w+n).join(' '),start:start+(from-c.in+x)/sp(c),end:start+(from-c.in+y)/sp(c),style:$('tstyle').value})}}}
+      start+=len(c)}
+    if(snap()!==before)say('Proyek berubah saat diproses. Tekan lagi.');
+    else if(!found.length)say(failed?'Audio tidak bisa dibaca.':'Tidak ada ucapan yang dikenali.',true);
+    else{commit(()=>{S.texts.push(...found);S.texts.sort((a,b)=>a.start-b.start)});say(found.length+' baris subtitle dibuat.'+(failed?' '+failed+' klip tidak terbaca.':'')+' Periksa dan Undo bila perlu.')}
+  }catch(e){say('Subtitle otomatis gagal: '+(e?.message||e),true)}
+  btn.disabled=false};
 
 const mime=window.MediaRecorder&&['video/mp4;codecs=avc1.64002A,mp4a.40.2','video/mp4;codecs=avc1.42E02A,mp4a.40.2','video/webm;codecs=vp9,opus','video/webm','video/mp4'].find(x=>MediaRecorder.isTypeSupported(x));
 const ext=mime?.startsWith('video/mp4')?'mp4':'webm';

@@ -32,9 +32,18 @@ public class MainActivity extends Activity {
             // Halaman dilayani dari dalam APK; tidak ada akses internet.
             @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
                 if (!HOST.equals(r.getUrl().getHost())) return null;
+                String path = r.getUrl().getPath();
+                if (path == null || path.equals("/")) path = "/index.html";
+                String mime = path.endsWith(".html") ? "text/html"
+                        : path.endsWith(".js") || path.endsWith(".mjs") ? "text/javascript"
+                        : path.endsWith(".wasm") ? "application/wasm"
+                        : path.endsWith(".json") ? "application/json" : "application/octet-stream";
                 try {
-                    return new WebResourceResponse("text/html", "utf-8", getAssets().open("index.html"));
-                } catch (IOException e) { return null; }
+                    return new WebResourceResponse(mime, "utf-8", getAssets().open(path.substring(1)));
+                } catch (IOException e) {
+                    return new WebResourceResponse("text/plain", "utf-8", 404, "Not Found", null,
+                            new java.io.ByteArrayInputStream(new byte[0]));
+                }
             }
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
                 return !HOST.equals(r.getUrl().getHost());
