@@ -27,7 +27,7 @@ progress{width:100%;accent-color:var(--cyan)}video.src{position:fixed;width:2px;
 <div class="wrap">
 <header>
 <svg width="38" height="38" viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#22d3ee"/><stop offset="1" stop-color="#8b6cf6"/></linearGradient></defs><path d="M3 9h11l10 22 10-22h11L28 45h-8z" fill="url(#g)"/><path d="M19 5l14 9-14 9z" fill="#fff"/><path d="M41 0l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#22d3ee"/></svg>
-<div><h1>VISION AI STUDIO</h1><small>Versi 1.3 · Created by AngkuRiz</small></div>
+<div><h1>VISION AI STUDIO</h1><small>Versi 1.4 · Created by AngkuRiz</small></div>
 </header>
 
 <div class="row">
@@ -39,7 +39,8 @@ progress{width:100%;accent-color:var(--cyan)}video.src{position:fixed;width:2px;
 </div>
 <div id="msg" role="status">Impor video untuk mulai. File tetap berada di perangkat Anda.</div>
 
-<div class="row"><select id="style" aria-label="Gaya edit"><option value="natural">Natural</option><option value="dinamis" selected>Dinamis</option><option value="sinematik">Sinematik</option></select><button id="auto" class="pri" style="flex:1">Edit Otomatis</button></div>
+<div class="row"><select id="style" aria-label="Gaya edit"><option value="natural">Natural</option><option value="dinamis" selected>Dinamis</option><option value="sinematik">Sinematik</option></select><select id="target" aria-label="Durasi target"><option value="0">Durasi penuh</option><option value="15">15 dtk</option><option value="30">30 dtk</option><option value="60">60 dtk</option></select><button id="auto" class="pri" style="flex:1">Edit Otomatis</button></div>
+<div id="analysis" class="mut"></div>
 <div class="stage"><canvas id="cv" width="720" height="1280"></canvas></div>
 <input id="seek" type="range" min="0" max="0" step="0.01" value="0" aria-label="Posisi waktu">
 <div class="row"><button id="play" class="pri">Putar</button><button id="stop">Stop</button><span id="time" class="mut">0.0 / 0.0 dtk</span></div>
@@ -146,7 +147,7 @@ Resolusi <select id="res"><option value="480">480p</option><option value="720" s
 
 <section data-p="about" hidden>
 <p><b>Sudah berfungsi di versi ini</b></p>
-<ul><li>Impor beberapa video, preview, timeline satu trek video</li><li>Belah, pangkas, susun ulang, duplikat, hapus, undo/redo</li><li>Warna dasar, volume, fade, teks/subtitle manual</li><li>Transisi larut, geser, sapu; satu musik latar yang bisa mengecil otomatis</li><li>Impor dan unduh subtitle SRT</li><li>Sisipkan gambar B-roll atau logo</li><li>Green screen, efek visual, gerak kamera, gaya teks beranimasi</li><li>Penjernih suara (filter dengung dan kompresor, bukan AI), periksa kualitas, simpan sampul</li><li>Asisten AI di claude.ai: melihat cuplikan gambar, menyusun rencana edit, menerapkannya</li><li>Edit Otomatis (aturan tetap: buang jeda, terapkan gaya), kecepatan, zoom, watermark</li><li>Potong jeda hening, simpan/buka proyek, ekspor video</li></ul>
+<ul><li>Impor beberapa video, preview, timeline satu trek video</li><li>Belah, pangkas, susun ulang, duplikat, hapus, undo/redo</li><li>Warna dasar, volume, fade, teks/subtitle manual</li><li>Transisi larut, geser, sapu; satu musik latar yang bisa mengecil otomatis</li><li>Impor dan unduh subtitle SRT</li><li>Sisipkan gambar B-roll atau logo</li><li>Green screen, efek visual, gerak kamera, gaya teks beranimasi</li><li>Penjernih suara (filter dengung dan kompresor, bukan AI), periksa kualitas, simpan sampul</li><li>Asisten AI di claude.ai: melihat cuplikan gambar, menyusun rencana edit, menerapkannya</li><li>Edit Otomatis: menganalisis suara, gelap, gerak dan ketajaman, memilih bagian terbaik sesuai durasi (aturan tetap, bukan AI), kecepatan, zoom, watermark</li><li>Potong jeda hening, simpan/buka proyek, ekspor video</li></ul>
 <p><b>Belum tersedia</b></p>
 <ul><li>Transkripsi otomatis (AI belum memahami ucapan)</li><li>Multitrack, keyframe</li><li>Hapus background, B-roll otomatis, motion graphics, AI generatif</li><li>APK/AAB Android dan installer Windows</li></ul>
 <p class="mut">© 2026 AngkuRiz. Intelligent Editing. Unlimited Creativity.</p>
@@ -311,7 +312,7 @@ async function findQuiet(c,m){const ctx=new OfflineAudioContext(1,1,16000),buf=a
     for(let x=c.in;x<c.out;x+=.03){const s=Math.floor(x*sr);let sum=0;for(let k=s;k<s+win;k++)sum+=(d[k]||0)**2;if(Math.sqrt(sum/win)<th){if(q===null)q=x}else if(q!==null){if(x-q>=min)quiet.push([q,x]);q=null}}
     if(q!==null&&c.out-q>=min)quiet.push([q,c.out]);
     const keep=[];let a=c.in;for(const[s,e]of quiet){const s2=s<=c.in+.05?s:s+pad,e2=e>=c.out-.05?e:e-pad;if(s2-a>.1)keep.push([a,s2]);a=Math.max(a,e2)}if(c.out-a>.1)keep.push([a,c.out]);
-    return{n:quiet.length,keep}}
+    return{n:quiet.length,keep,d,sr}}
 const pieces=(c,keep)=>keep.map(([i,o])=>({...c,id:uid(),in:i,out:o}));
 $('silence').onclick=async()=>{const c=selected(),m=c&&media[c.m];if(!m||exporting)return;const btn=$('silence');btn.disabled=true;say('Menganalisis audio…');
   try{const{n,keep}=await findQuiet(c,m);
@@ -322,14 +323,34 @@ $('silence').onclick=async()=>{const c=selected(),m=c&&media[c.m];if(!m||exporti
   }catch(e){say('Audio tidak bisa dianalisis (tidak ada audio, format tidak didukung, atau file terlalu besar).',true)}
   btn.disabled=false};
 const styles={natural:{tr:'none',bri:1,con:1.05,sat:1.05,zoom:0},dinamis:{tr:'slide',bri:1.03,con:1.1,sat:1.2,zoom:1},sinematik:{tr:'fade',bri:.95,con:1.15,sat:.85,zoom:1}};
+// Ukur gambar pada satu titik waktu: kecerahan, ketajaman, dan piksel untuk membandingkan gerak.
+const probe=document.createElement('canvas'),px_=probe.getContext('2d',{willReadFrequently:true});probe.width=probe.height=64;
+async function look(v,x){await seekEl(v,x);px_.drawImage(v,0,0,64,64);const d=px_.getImageData(0,0,64,64).data,g=new Float32Array(4096);let sum=0,edge=0;
+  for(let i=0;i<4096;i++){g[i]=.3*d[i*4]+.59*d[i*4+1]+.11*d[i*4+2];sum+=g[i];if(i%64)edge+=Math.abs(g[i]-g[i-1])}return{g,light:sum/4096,sharp:edge/4032}}
 $('auto').onclick=async()=>{if(exporting)return;if(!S.clips.length)return say('Impor video dulu.');if(S.clips.some(c=>!media[c.m]))return say('Ada media yang belum ditautkan.',true);
-  const btn=$('auto'),before=snap(),list=[...S.clips],style=styles[$('style').value],out=[];let cuts=0,skipped=0,was=total();btn.disabled=true;
-  for(let i=0;i<list.length;i++){const c=list[i];say(`Menganalisis klip ${i+1} dari ${list.length}…`);let parts=[c];
-    try{const{n,keep}=await findQuiet(c,media[c.m]);if(n&&keep.length){parts=pieces(c,keep);cuts+=n}}catch(e){skipped++}
-    out.push(...parts)}
-  btn.disabled=false;if(snap()!==before)return say('Proyek berubah selama analisis. Tekan lagi.');
-  commit(()=>S.clips=out.map((c,i)=>({...c,...style,tr:i?style.tr:'none'})));
-  say(`Selesai: ${cuts} jeda dibuang, durasi ${was.toFixed(1)} → ${total().toFixed(1)} dtk, gaya diterapkan.${skipped?' '+skipped+' klip tidak bisa dianalisis audionya.':''} Bisa di-undo.`)};
+  stop();const btn=$('auto'),before=snap(),list=[...S.clips],style=styles[$('style').value],target=+$('target').value,was=total(),step=Math.max(1,was/300),chunks=[];let pauses=0,dark=0,noAudio=0,scenes=0;btn.disabled=true;$('analysis').textContent='';
+  try{for(let i=0;i<list.length;i++){const c=list[i],m=media[c.m];say(`Menganalisis klip ${i+1} dari ${list.length}: suara…`);let ranges=[[c.in,c.out]],au=null;
+      try{au=await findQuiet(c,m);if(au.n&&au.keep.length){ranges=au.keep;pauses+=au.n}}catch(e){noAudio++}
+      let last=null;
+      for(const[from,to]of ranges){const n=Math.max(1,Math.round((to-from)/step)),w=(to-from)/n;
+        for(let k=0;k<n;k++){const i0=from+k*w,o=i0+w;say(`Menganalisis klip ${i+1} dari ${list.length}: gambar ${Math.round((i0-c.in)/(c.out-c.in)*100)}%`);
+          const p1=await look(m.el,i0+w*.3),p2=await look(m.el,i0+w*.7);
+          let motion=0,jump=0;for(let j=0;j<4096;j++){motion+=Math.abs(p2.g[j]-p1.g[j]);if(last)jump+=Math.abs(p1.g[j]-last[j])}last=p2.g;if(jump/4096>40)scenes++;if(motion/4096>40)scenes++;
+          if(Math.min(p1.light,p2.light)<18){dark++;continue}
+          let vol=0;if(au){const x=Math.floor(i0*au.sr),y=Math.min(au.d.length,Math.floor(o*au.sr));for(let j=x;j<y;j++)vol+=au.d[j]**2;vol=Math.sqrt(vol/Math.max(1,y-x))}
+          chunks.push({c,i,in:i0,out:o,vol,motion:motion/4096,sharp:(p1.sharp+p2.sharp)/2})}}}
+    if(!chunks.length)throw new Error('Semua bagian terbaca gelap. Proyek tidak diubah.');
+    if(snap()!==before)throw new Error('Proyek berubah selama analisis. Tekan lagi.');
+    let pick=chunks;const length=x=>(x.out-x.in)/sp(x.c);
+    if(target&&chunks.reduce((a,x)=>a+length(x),0)>target){const max=k=>Math.max(...chunks.map(x=>x[k]))||1,mv=max('vol'),mm=max('motion'),ms=max('sharp'),score=x=>.5*x.vol/mv+.3*x.motion/mm+.2*x.sharp/ms;
+      let left=target;pick=[];for(const x of [...chunks].sort((a,b)=>score(b)-score(a))){if(left<.5)break;const l=length(x);pick.push(l>left?{...x,out:x.in+left*sp(x.c)}:x);left-=l}
+      pick.sort((a,b)=>a.i-b.i||a.in-b.in)}
+    const out=[];for(const x of pick){const prev=out.at(-1);if(prev&&prev.i===x.i&&Math.abs(prev.out-x.in)<.05)prev.out=x.out;else out.push({...x})}
+    commit(()=>S.clips=out.map((x,i)=>({...x.c,id:uid(),in:x.in,out:x.out,...style,tr:i?style.tr:'none'})));
+    $('analysis').textContent=`Hasil analisis: ${pauses} jeda hening, ${dark} bagian gelap, ${scenes} pergantian adegan, ${pick.length} dari ${chunks.length} bagian dipakai.${noAudio?' '+noAudio+' klip tanpa analisis suara.':''}`;
+    say(`Selesai: durasi ${was.toFixed(1)} → ${total().toFixed(1)} dtk. Tekan Putar untuk memeriksa, atau Undo.`)
+  }catch(e){say(e.message||'Analisis gagal.',true)}
+  btn.disabled=false};
 
 async function offer(filename,data){if(window.AndroidBridge){const blob=data instanceof Blob?data:new Blob([data]);say('Menyimpan…');
     if(!AndroidBridge.begin(filename))return say('Gagal membuat file.',true);

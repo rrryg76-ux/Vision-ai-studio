@@ -1,4 +1,4 @@
-# Vision AI Studio 1.3
+# Vision AI Studio 1.4
 
 Created and Developed by AngkuRiz. Intelligent Editing. Unlimited Creativity.
 
@@ -21,7 +21,7 @@ Unggah isi folder `web/` ke hosting HTTPS mana pun, buka di Chrome, pilih "Tamba
 Sunting `src/editor.html`, lalu jalankan `python3 build.py`.
 
 ## Fitur
-Impor, timeline satu trek, belah, pangkas, susun, undo/redo, Edit Otomatis (buang jeda + gaya),
+Impor, timeline satu trek, belah, pangkas, susun, undo/redo, Edit Otomatis (analisis suara dan gambar, pilih bagian sesuai durasi target),
 kecepatan, zoom, warna, volume, fade, transisi, musik latar yang mengecil otomatis, teks,
 impor/unduh SRT, watermark, sisipan gambar/logo, green screen, efek, gerak kamera, gaya teks, penjernih suara, periksa kualitas, rasio 9:16/16:9/1:1/4:5, ekspor sampai 1080p, simpan/buka proyek.
 
