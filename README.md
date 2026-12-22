@@ -1,4 +1,4 @@
-# Vision AI Studio 1.2
+# Vision AI Studio 1.3
 
 Created and Developed by AngkuRiz. Intelligent Editing. Unlimited Creativity.
 
@@ -23,7 +23,7 @@ Sunting `src/editor.html`, lalu jalankan `python3 build.py`.
 ## Fitur
 Impor, timeline satu trek, belah, pangkas, susun, undo/redo, Edit Otomatis (buang jeda + gaya),
 kecepatan, zoom, warna, volume, fade, transisi, musik latar yang mengecil otomatis, teks,
-impor/unduh SRT, watermark, sisipan gambar/logo, rasio 9:16/16:9/1:1/4:5, ekspor sampai 1080p, simpan/buka proyek.
+impor/unduh SRT, watermark, sisipan gambar/logo, green screen, efek, gerak kamera, gaya teks, penjernih suara, periksa kualitas, rasio 9:16/16:9/1:1/4:5, ekspor sampai 1080p, simpan/buka proyek.
 
 ## Belum ada
 Transkripsi ucapan, AI generatif, asisten AI di APK/PWA (hanya ada di halaman claude.ai), hapus background, B-roll, motion graphics,
